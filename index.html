@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Potwierdzenie ubezpieczenia</title>
+
+  <style>
+    :root { --bg:#0b1220; --card:#121b2f; --text:#e9eefc; --muted:#aab6d6; --accent:#6aa6ff; --danger:#ff6a6a; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin:0; min-height:100vh; background: linear-gradient(180deg, #070b14, var(--bg)); color: var(--text); overflow-x:hidden; }
+
+    /* Animated background blobs */
+    .bg {
+      position: fixed; inset: 0; pointer-events:none; overflow:hidden; z-index: 0;
+    }
+    .blob {
+      position:absolute; width: 520px; height: 520px; border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, rgba(106,166,255,.35), rgba(106,166,255,.06) 60%, transparent 70%);
+      filter: blur(10px);
+      animation: float 10s ease-in-out infinite;
+      opacity: .85;
+    }
+    .blob.b2 {
+      width: 620px; height: 620px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.14), rgba(255,255,255,.05) 55%, transparent 72%);
+      animation-duration: 13s;
+      opacity: .65;
+    }
+    .blob.b3 {
+      width: 460px; height: 460px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,106,106,.22), rgba(255,106,106,.05) 60%, transparent 75%);
+      animation-duration: 16s;
+      opacity: .55;
+    }
+    @keyframes float {
+      0%   { transform: translate(-30px, -10px) scale(1); }
+      50%  { transform: translate(40px, 30px) scale(1.06); }
+      100% { transform: translate(-30px, -10px) scale(1); }
+    }
+
+    .wrap { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 28px 16px 60px; }
+    .header { display:flex; gap:14px; align-items:center; margin-bottom: 18px; animation: enter .55s ease both; }
+    @keyframes enter { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: translateY(0); } }
+
+    .badge { width:42px; height:42px; border-radius: 12px; background: rgba(106,166,255,.18); display:grid; place-items:center; border:1px solid rgba(106,166,255,.35); box-shadow: 0 0 0 rgba(106,166,255,0); transition: .25s; }
+    .badge:hover { box-shadow: 0 0 22px rgba(106,166,255,.25); transform: translateY(-1px); }
+    h1 { margin:0; font-size: 22px; }
+    p.sub { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+    .grid { display:grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 900px) { .grid { grid-template-columns: 1.2fr .8fr; } }
+
+    .card {
+      background: rgba(18,27,47,.92);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,.25);
+      animation: enter .55s ease both;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 16px; }
+
+    .row { display:grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 700px) { .row.two { grid-template-columns: 1fr 1fr; } }
+
+    label { display:block; font-size: 12px; color: var(--muted); margin: 2px 0 6px; }
+    input, select, textarea {
+      width:100%; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12);
+      background: rgba(7,12,22,.55); color: var(--text); outline: none;
+      transition: border-color .2s, box-shadow .2s, transform .2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(106,166,255,.55);
+      box-shadow: 0 0 0 3px rgba(106,166,255,.12);
+      transform: translateY(-1px);
+    }
+
+    .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+    .divider { height:1px; background: rgba(255,255,255,.08); margin: 14px 0; }
+
+    .actions { display:flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    button {
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(106,166,255,.18);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform .15s ease, box-shadow .2s ease, background .2s ease, opacity .2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    button.primary { background: rgba(106,166,255,.35); border-color: rgba(106,166,255,.5); }
+    button:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(0,0,0,.28); }
+    button:active { transform: translateY(0px) scale(.99); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+
+    .status { margin-top: 10px; font-size: 13px; min-height: 18px; }
+    .ok { color: #7dffa0; animation: pop .25s ease both; }
+    .err { color: var(--danger); animation: pop .25s ease both; }
+    @keyframes pop { from { transform: scale(.98); opacity:.6 } to { transform: scale(1); opacity:1 } }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+    .pill { display:inline-block; padding: 4px 10px; border-radius: 999px; border:1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); font-size: 12px; color: var(--muted); }
+    .hide { display:none !important; }
+
+    /* PIN overlay */
+    #pinOverlay {
+      position: fixed; inset: 0;
+      display: grid; place-items: center;
+      background: rgba(7,11,20,.82);
+      backdrop-filter: blur(8px);
+      z-index: 9999;
+      animation: fadeIn .25s ease both;
+    }
+    @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+    .pinCard {
+      width: min(420px, calc(100% - 28px));
+      background: rgba(18,27,47,.96);
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+      position: relative;
+    }
+    .pinCard::before {
+      content:"";
+      position:absolute; inset:-1px;
+      border-radius: 18px;
+      background: radial-gradient(circle at 20% 10%, rgba(106,166,255,.22), transparent 55%),
+                  radial-gradient(circle at 80% 90%, rgba(255,106,106,.12), transparent 55%);
+      z-index: -1;
+      filter: blur(10px);
+      opacity: .9;
+    }
+    .pinTitle { margin:0; font-size: 18px; }
+    .pinSub { margin: 6px 0 14px; color: var(--muted); font-size: 13px; }
+    .pinRow { display:flex; gap:10px; }
+    .pinRow input { text-align:center; letter-spacing: .35em; font-size: 18px; }
+    .pinError { margin-top: 10px; color: var(--danger); font-size: 13px; min-height: 18px; }
+    .shake { animation: shake .35s ease; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    /* Loading spinner on send button */
+    .spinner {
+      width: 16px; height: 16px; border-radius: 999px;
+      border: 2px solid rgba(255,255,255,.35);
+      border-top-color: rgba(255,255,255,.9);
+      display:inline-block;
+      animation: spin .8s linear infinite;
+      vertical-align: -3px;
+      margin-left: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="blob" style="left:-180px; top:-160px;"></div>
+    <div class="blob b2" style="right:-260px; top:80px;"></div>
+    <div class="blob b3" style="left:30%; bottom:-220px;"></div>
+  </div>
+
+  <!-- PIN GATE -->
+  <div id="pinOverlay">
+    <div class="pinCard" id="pinCard">
+      <h2 class="pinTitle">Dostęp zabezpieczony</h2>
+      <p class="pinSub">Wpisz PIN, aby odblokować formularz.</p>
+      <div class="pinRow">
+        <input id="pinInput" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="••••" />
+        <button class="primary" id="btnUnlock" type="button">Odblokuj</button>
+      </div>
+      <div class="pinError" id="pinError"></div>
+      <div class="hint">Wskazówka: PIN nie jest nigdzie wyświetlany na stronie.</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="header">
+      <div class="badge" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2l8 4v6c0 5-3 9-8 10C7 21 4 17 4 12V6l8-4z" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M9 12l2 2 4-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Potwierdzenie ubezpieczenia (Webhook)</h1>
+        <p class="sub">Wysyła embed na Discorda i pingnie kupującego.</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Dane do potwierdzenia</h2>
+
+        <div class="row two">
+          <div>
+            <label for="discordId">Discord ID kupującego (do pinga)</label>
+            <input id="discordId" placeholder="np. 123456789012345678" />
+          </div>
+          <div>
+            <label for="policyType">Rodzaj ubezpieczenia</label>
+            <select id="policyType">
+              <option value="NNW">NNW</option>
+              <option value="OC">OC</option>
+              <option value="Firmowe">Firmowe</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row two">
+          <div>
+            <label for="fullName">Imię i nazwisko</label>
+            <input id="fullName" placeholder="np. Jan Kowalski" autocomplete="name" />
+          </div>
+          <div>
+            <label for="durationMonths">Czas trwania</label>
+            <select id="durationMonths">
+              <option value="1">1 miesiąc</option>
+              <option value="3">3 miesiące</option>
+              <option value="6">6 miesięcy</option>
+              <option value="12" selected>12 miesięcy</option>
+              <option value="24">24 miesiące</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row two">
+          <div>
+            <label for="startDate">Data startu</label>
+            <input id="startDate" type="date" />
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <div class="hint">Dla OC pokażą się pola pojazdu.</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div id="vehicleSection" class="card" style="padding:14px; background: rgba(7,12,22,.35); border-radius: 14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <h2 style="margin:0; font-size:14px;">Dane pojazdu <span class="pill">tylko dla OC</span></h2>
+          </div>
+
+          <div class="row two" style="margin-top:10px;">
+            <div>
+              <label for="plate">Nr rejestracyjny</label>
+              <input id="plate" placeholder="np. WX 12345" />
+            </div>
+            <div>
+              <label for="year">Rok produkcji</label>
+              <input id="year" type="number" min="1900" max="2100" placeholder="np. 2018" />
+            </div>
+          </div>
+
+          <div class="row two">
+            <div>
+              <label for="brand">Marka</label>
+              <input id="brand" placeholder="np. Toyota" />
+            </div>
+            <div>
+              <label for="model">Model</label>
+              <input id="model" placeholder="np. Corolla" />
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btnSend" class="primary" type="button">Wyślij potwierdzenie</button>
+          <button id="btnReset" type="button">Wyczyść</button>
+        </div>
+
+        <div id="status" class="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>Podgląd / log</h2>
+        <textarea id="log" rows="16" class="mono" readonly placeholder="Tutaj pojawi się payload i odpowiedź serwera..."></textarea>
+        <div class="hint">Webhook jest na stałe w kodzie (wklejasz go tylko u siebie).</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Wklej swój webhook lokalnie (nie udostępniaj publicznie tego pliku z webhookiem!)
+  const WEBHOOK = "PASTE_WEBHOOK_HERE";
+
+  // PIN (ukryty — NIE wyświetlamy go na stronie)
+  const REQUIRED_PIN = "0987";
+
+  const el = (id) => document.getElementById(id);
+
+  const pinOverlay = el("pinOverlay");
+  const pinCard = el("pinCard");
+  const pinInput = el("pinInput");
+  const pinError = el("pinError");
+  const btnUnlock = el("btnUnlock");
+
+  const fullName = el("fullName");
+  const policyType = el("policyType");
+  const durationMonths = el("durationMonths");
+  const startDate = el("startDate");
+  const discordId = el("discordId");
+
+  const vehicleSection = el("vehicleSection");
+  const plate = el("plate");
+  const brand = el("brand");
+  const model = el("model");
+  const year = el("year");
+
+  const btnSend = el("btnSend");
+  const btnReset = el("btnReset");
+  const status = el("status");
+  const log = el("log");
+
+  function setStatus(msg, kind) {
+    status.className = "status " + (kind === "ok" ? "ok" : kind === "err" ? "err" : "");
+    status.textContent = msg || "";
+  }
+  function appendLog(text) {
+    log.value = (log.value ? log.value + "\n" : "") + text;
+    log.scrollTop = log.scrollHeight;
+  }
+  function isoDate(d) { return d.toISOString().slice(0, 10); }
+  function addMonths(dateObj, months) {
+    const d = new Date(dateObj);
+    const day = d.getDate();
+    d.setMonth(d.getMonth() + months);
+    if (d.getDate() !== day) d.setDate(0);
+    return d;
+  }
+
+  function toggleVehicleSection() {
+    vehicleSection.classList.toggle("hide", policyType.value !== "OC");
+  }
+
+  function validateForm() {
+    const errs = [];
+    if (!discordId.value.trim()) errs.push("Podaj Discord ID kupującego.");
+    if (!fullName.value.trim()) errs.push("Podaj imię i nazwisko.");
+    if (!startDate.value) errs.push("Wybierz datę startu.");
+
+    if (policyType.value === "OC") {
+      if (!plate.value.trim()) errs.push("Dla OC wymagany jest nr rejestracyjny.");
+      if (!brand.value.trim()) errs.push("Dla OC wymagana jest marka.");
+      if (!model.value.trim()) errs.push("Dla OC wymagany jest model.");
+      if (!year.value.trim()) errs.push("Dla OC wymagany jest rok produkcji.");
+    }
+    return errs;
+  }
+
+  function buildPayload() {
+    const months = Number(durationMonths.value);
+    const start = new Date(startDate.value + "T00:00:00");
+    const end = addMonths(start, months);
+
+    const baseFields = [
+      { name: "Klient", value: fullName.value.trim(), inline: true },
+      { name: "Rodzaj", value: policyType.value, inline: true },
+      { name: "Czas trwania", value: `${months} mies.`, inline: true },
+      { name: "Okres", value: `${isoDate(start)} → ${isoDate(end)}`, inline: false }
+    ];
+
+    if (policyType.value === "OC") {
+      baseFields.push(
+        { name: "Nr rejestracyjny", value: plate.value.trim(), inline: true },
+        { name: "Pojazd", value: `${brand.value.trim()} ${model.value.trim()} (${year.value.trim()})`, inline: true }
+      );
+    }
+
+    return {
+      content: `<@${discordId.value.trim()}>`,
+      username: "Ubezpieczalnia",
+      embeds: [{
+        title: "✅ Potwierdzenie ubezpieczenia",
+        description: "Potwierdzenie zostało wysłane z panelu.",
+        fields: baseFields,
+        timestamp: new Date().toISOString()
+      }]
+    };
+  }
+
+  async function sendWebhook() {
+    setStatus("", "");
+    const errs = validateForm();
+    if (errs.length) return setStatus(errs.join(" "), "err");
+
+    if (!WEBHOOK || WEBHOOK === "https://discord.com/api/webhooks/1468605124552298641/ARxXeyIMG1DFzGMpXxABroUEb1P4bZ_ttWQ0sM0wfpfo9aPbbXCYCiZKp42JLE9K0pOz") {
+      return setStatus("Brak webhooka w kodzie (wklej go w stałą WEBHOOK).", "err");
+    }
+
+    const payload = buildPayload();
+    appendLog("→ Payload:\n" + JSON.stringify(payload, null, 2));
+
+    btnSend.disabled = true;
+    btnSend.innerHTML = 'Wysyłanie <span class="spinner"></span>';
+
+    try {
+      const res = await fetch(WEBHOOK, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const text = await res.text().catch(() => "");
+      appendLog(`← Response: ${res.status} ${res.statusText}\n${text || "(brak treści)"}\n`);
+
+      if (res.ok) setStatus("Wysłano potwierdzenie ✔", "ok");
+      else setStatus(`Błąd serwera: ${res.status} ${res.statusText}`, "err");
+    } catch (e) {
+      appendLog("← Network error:\n" + String(e) + "\n");
+      setStatus("Nie udało się wysłać (błąd sieci / CORS).", "err");
+    } finally {
+      btnSend.disabled = false;
+      btnSend.textContent = "Wyślij potwierdzenie";
+    }
+  }
+
+  function resetForm() {
+    discordId.value = "";
+    fullName.value = "";
+    policyType.value = "NNW";
+    durationMonths.value = "12";
+
+    plate.value = "";
+    brand.value = "";
+    model.value = "";
+    year.value = "";
+
+    log.value = "";
+    setStatus("", "");
+    toggleVehicleSection();
+    startDate.value = isoDate(new Date());
+  }
+
+  function unlock() {
+    pinError.textContent = "";
+    pinCard.classList.remove("shake");
+
+    if (pinInput.value === REQUIRED_PIN) {
+      // smooth fade-out + disable pointer
+      pinOverlay.style.transition = "opacity .25s ease";
+      pinOverlay.style.opacity = "0";
+      setTimeout(() => { pinOverlay.style.display = "none"; }, 260);
+      pinInput.value = "";
+    } else {
+      pinError.textContent = "Niepoprawny PIN";
+      pinCard.classList.add("shake");
+      pinInput.select();
+    }
+  }
+
+  // init
+  toggleVehicleSection();
+  policyType.addEventListener("change", toggleVehicleSection);
+  btnSend.addEventListener("click", sendWebhook);
+  btnReset.addEventListener("click", resetForm);
+  btnUnlock.addEventListener("click", unlock);
+  pinInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") unlock();
+  });
+  startDate.value = isoDate(new Date());
+</script>
+</body>
+</html>
